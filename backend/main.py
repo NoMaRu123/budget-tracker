@@ -12,6 +12,7 @@ from database import SessionLocal, engine
 import models
 import schemas
 from observers import BudgetChecker, TransactionEvents, TransactionLogger, month_bounds
+from budget_analytics import budget_status, find_recurring, monthly_totals, spending_by_category  # my library, from PyPI
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
@@ -158,6 +159,40 @@ def read_transactions(
     if category_id is not None:
         query = query.filter(models.Transaction.category_id == category_id)
     return query.order_by(models.Transaction.date.desc(), models.Transaction.id.desc()).all()
+
+
+def as_dicts(transactions: list[models.Transaction]) -> list[dict]:  # the library takes plain dicts, not database rows
+    return [schemas.Transaction.model_validate(t).model_dump() for t in transactions]
+
+
+# Declared BEFORE /transactions/{transaction_id}, or FastAPI would read "recurring" as a transaction id
+@app.get("/transactions/recurring", response_model=list[schemas.RecurringPayment])
+def read_recurring(db: Session = Depends(get_db)):  # rent, subscriptions: the same payment month after month
+    logging.info("READ RECURRING PAYMENTS")
+    transactions = db.query(models.Transaction).filter(models.Transaction.type == "expense").all()
+    return find_recurring(as_dicts(transactions))  # the library does the matching
+
+
+@app.get("/summary", response_model=schemas.MonthSummary)
+def read_summary(
+    month: str = Query(pattern=schemas.MONTH_PATTERN),  # ?month=2026-11 (required)
+    db: Session = Depends(get_db),
+):
+    logging.info("READ SUMMARY : month=%s", month)
+    start, end = month_range(month)
+    transactions = as_dicts(
+        db.query(models.Transaction).filter(models.Transaction.date >= start, models.Transaction.date < end).all()
+    )
+    names = {category.id: category.name for category in db.query(models.Category).all()}  # id -> name, one query
+    spent = spending_by_category(transactions)  # library: {category_id: cents}
+    return {
+        "month": month,
+        **monthly_totals(transactions),  # library: income_cents, expenses_cents, balance_cents
+        "by_category": [
+            {"category_id": category_id, "category_name": names[category_id], "spent_cents": cents}
+            for category_id, cents in sorted(spent.items(), key=lambda item: item[1], reverse=True)  # biggest first
+        ],
+    }
 
 
 @app.get("/transactions/{transaction_id}", response_model=schemas.Transaction)
@@ -362,25 +397,6 @@ def read_budgets(
     if month is not None:
         query = query.filter(models.Budget.month == month)
     return query.order_by(models.Budget.month.desc(), models.Budget.category_id).all()
-
-
-WARNING_PERCENT = 80  # from 80% used, the bar turns to the warning colour
-
-
-def budget_status(limit_cents: int, spent_cents: int) -> dict:  # pure maths, no database: Phase C's library can take it over
-    if spent_cents > limit_cents:  # the same rule as the alerts: exactly at the limit is not over
-        status = "over"
-    elif spent_cents * 100 >= limit_cents * WARNING_PERCENT:  # whole numbers only, so no float rounding at the 80% line
-        status = "warning"
-    else:
-        status = "ok"
-    return {
-        "limit_cents": limit_cents,
-        "spent_cents": spent_cents,
-        "left_cents": limit_cents - spent_cents,  # negative when over: -2140 means 21.40 over
-        "percent_used": round(spent_cents * 100 / limit_cents),  # for the bar and the label, e.g. 86
-        "status": status,
-    }
 
 
 # Declared BEFORE /budgets/{budget_id}: FastAPI checks routes top to bottom, and "status" isn't a budget id

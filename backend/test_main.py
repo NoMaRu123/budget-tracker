@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
-from main import app, get_db, MAX_UPLOAD_BYTES, MAX_IMPORT_ROWS, budget_status, euros_to_cents
+from main import app, get_db, MAX_UPLOAD_BYTES, MAX_IMPORT_ROWS, euros_to_cents
 from observers import TransactionEvents, TransactionObserver
 from database import Base
 import models
@@ -685,16 +685,6 @@ def test_detached_observer_is_not_notified():
 
 # ---------- Budget status: GET /budgets/status ----------
 
-def test_budget_status_maths():
-    assert budget_status(10000, 0)["status"] == "ok"
-    assert budget_status(10000, 7999)["status"] == "ok"            # just under 80%
-    assert budget_status(10000, 8000)["status"] == "warning"       # exactly 80%
-    assert budget_status(10000, 10000)["status"] == "warning"      # exactly at the limit is not over
-    assert budget_status(10000, 10001)["status"] == "over"
-    assert budget_status(15000, 17140)["left_cents"] == -2140      # the spec's Eating out example
-    assert budget_status(15000, 12860)["percent_used"] == 86
-
-
 def test_budget_status_with_no_transactions():
     category_id = create_test_category().json()["id"]
     create_test_budget(category_id, month="2026-11", limit_cents=40000)
@@ -745,3 +735,53 @@ def test_budget_status_one_row_per_budget_sorted_by_name():
 def test_budget_status_needs_a_valid_month():
     assert client.get("/budgets/status").status_code == 422
     assert client.get("/budgets/status?month=2026-13").status_code == 422
+
+
+# ---------- Summary and recurring payments (using the budget-analytics library) ----------
+
+def test_summary_for_a_month():
+    groceries = create_test_category("Groceries").json()["id"]
+    eating_out = create_test_category("Eating out").json()["id"]
+    create_test_transaction(groceries, date="2026-11-03", amount_cents=6435)
+    create_test_transaction(eating_out, date="2026-11-10", amount_cents=12860)
+    create_test_transaction(groceries, date="2026-11-25", amount_cents=250000, kind="income")
+    create_test_transaction(groceries, date="2026-10-31", amount_cents=99999)      # October: not counted
+    response = client.get("/summary?month=2026-11")
+    assert response.status_code == 200
+    assert response.json() == {
+        "month": "2026-11",
+        "income_cents": 250000,
+        "expenses_cents": 19295,
+        "balance_cents": 230705,
+        "by_category": [                                                         # biggest first
+            {"category_id": eating_out, "category_name": "Eating out", "spent_cents": 12860},
+            {"category_id": groceries, "category_name": "Groceries", "spent_cents": 6435},
+        ],
+    }
+
+
+def test_summary_for_an_empty_month():
+    response = client.get("/summary?month=2026-11")
+    assert response.json() == {"month": "2026-11", "income_cents": 0, "expenses_cents": 0, "balance_cents": 0,
+                               "by_category": []}
+
+
+def test_summary_needs_a_valid_month():
+    assert client.get("/summary").status_code == 422
+    assert client.get("/summary?month=2026-13").status_code == 422
+
+
+def test_recurring_finds_a_monthly_subscription():
+    category_id = create_test_category("Subscriptions").json()["id"]
+    for date in ("2026-09-03", "2026-10-03", "2026-11-03"):
+        client.post("/transactions/", json={"date": date, "description": "NETFLIX.COM", "amount_cents": 1799,
+                                            "type": "expense", "category_id": category_id})
+    create_test_transaction(category_id, date="2026-11-14", amount_cents=6435)   # a one-off: not recurring
+    response = client.get("/transactions/recurring")
+    assert response.status_code == 200
+    assert response.json() == [{"description": "NETFLIX.COM", "category_id": category_id, "amount_cents": 1799,
+                                "months": 3, "last_date": "2026-11-03"}]
+
+
+def test_recurring_with_no_transactions():
+    assert client.get("/transactions/recurring").json() == []

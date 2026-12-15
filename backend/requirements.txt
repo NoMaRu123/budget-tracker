@@ -2,3 +2,4 @@ fastapi==0.142.2
 uvicorn==0.54.0
 sqlalchemy==2.1.4
 python-multipart==0.0.34
+budget-analytics==0.1.0

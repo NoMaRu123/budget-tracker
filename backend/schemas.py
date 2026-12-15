@@ -75,3 +75,25 @@ class BudgetStatus(BaseModel):  # one row of GET /budgets/status: how much of a 
     left_cents: int  # negative when over budget
     percent_used: int
     status: Literal["ok", "warning", "over"]  # ok under 80%, warning 80 to 100%, over above 100%
+
+
+class CategorySpending(BaseModel):  # one row of the summary's "by_category" list
+    category_id: int
+    category_name: str
+    spent_cents: int
+
+
+class MonthSummary(BaseModel):  # GET /summary?month=2026-11: the numbers at the top of the Overview page
+    month: str
+    income_cents: int
+    expenses_cents: int
+    balance_cents: int  # negative when more went out than came in
+    by_category: list[CategorySpending]  # biggest spending first
+
+
+class RecurringPayment(BaseModel):  # one row of GET /transactions/recurring
+    description: str
+    category_id: int
+    amount_cents: int  # the typical amount
+    months: int  # how many different months it was paid in
+    last_date: str
