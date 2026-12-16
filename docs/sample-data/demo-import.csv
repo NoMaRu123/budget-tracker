@@ -1,0 +1,38 @@
+date,description,amount,type,category
+2026-10-01,Monthly rent,950.00,expense,Rent
+2026-10-03,Tesco Ranelagh,64.35,expense,Groceries
+2026-10-05,Netflix,12.99,expense,Subscriptions
+2026-10-09,Lidl Rathmines,48.90,expense,Groceries
+2026-10-11,Lunch with Sam,24.50,expense,Eating out
+2026-10-12,Spotify,10.99,expense,Subscriptions
+2026-10-16,Aldi Kilmainham,37.15,expense,Groceries
+2026-10-22,Pizza night,31.80,expense,Eating out
+2026-10-25,Acme Ltd salary,2400.00,income,Salary
+2026-10-29,SuperValu Ranelagh,82.60,expense,Groceries
+2026-11-01,Monthly rent,950.00,expense,Rent
+2026-11-04,Dunnes Stores,55.40,expense,Groceries
+2026-11-05,Netflix,12.99,expense,Subscriptions
+2026-11-08,Lidl Rathmines,29.75,expense,Groceries
+2026-11-12,Spotify,10.99,expense,Subscriptions
+2026-11-14,Tesco Ranelagh,91.20,expense,Groceries
+2026-11-15,Thai takeaway,27.60,expense,Eating out
+2026-11-21,Fresh Market,23.85,expense,Groceries
+2026-11-25,Acme Ltd salary,2400.00,income,Salary
+2026-11-27,Birthday dinner,68.00,expense,Eating out
+2026-11-28,Aldi Kilmainham,44.10,expense,Groceries
+2026-12-01,Monthly rent,950.00,expense,Rent
+2026-12-02,Tesco Ranelagh,47.30,expense,Groceries
+2026-12-04,Lunch with Sam,35.50,expense,Eating out
+2026-12-05,Netflix,12.99,expense,Subscriptions
+2026-12-07,Lidl Rathmines,52.10,expense,Groceries
+2026-12-09,Burrito bar,14.90,expense,Eating out
+2026-12-11,Pizza night,42.80,expense,Eating out
+2026-12-12,Spotify,10.99,expense,Subscriptions
+2026-12-13,SuperValu Ranelagh,118.45,expense,Groceries
+2026-12-14,Sunday brunch,29.40,expense,Eating out
+2026-12-18,Christmas drinks,58.20,expense,Eating out
+2026-12-19,Fresh Market,36.80,expense,Groceries
+2026-12-25,Acme Ltd salary,2400.00,income,Salary
+2026-12-20,Refund correction,-5,expense,Groceries
+2026-12-21,Gym membership,39.99,expense,Gym
+2026-12-22,=SUM(A1:A9),10.00,expense,Groceries
