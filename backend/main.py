@@ -19,7 +19,7 @@ from pydantic import ValidationError
 
 models.Base.metadata.create_all(bind=engine)
 
-# Log every request to server.log (W09 Validations slides)
+# Log every request to server.log
 logging.basicConfig(filename="server.log", encoding="utf-8", level=logging.INFO)
 
 app = FastAPI()
@@ -224,8 +224,8 @@ def delete_transaction(transaction_id: int, db: Session = Depends(get_db)):
 
 # ---------- CSV import ----------
 
-MAX_UPLOAD_BYTES = 1_000_000  # 1 MB limit from spec 5.1
-MAX_IMPORT_ROWS = 1_000  # row limit from spec 5.1
+MAX_UPLOAD_BYTES = 1_000_000  # largest file allowed: 1 MB
+MAX_IMPORT_ROWS = 1_000  # most rows allowed in one file
 AMOUNT_PATTERN = re.compile(r"\d{1,9}(\.\d{1,2})?")  # 64, 64.3 or 64.35: no signs, no €, no commas
 
 
@@ -234,7 +234,7 @@ def read_upload_or_400(file: UploadFile) -> bytes:  # runs every file check; ret
     if not filename.lower().endswith(".csv"):  # lower() so BANK.CSV passes too
         logging.warning("IMPORT REJECTED, not .csv : %r", filename)
         raise HTTPException(status_code=400, detail="Only .csv files can be imported")
-    data = file.file.read(MAX_UPLOAD_BYTES + 1)  # the +1 "peek" from lesson 1
+    data = file.file.read(MAX_UPLOAD_BYTES + 1)  # read one byte past the limit: if it arrives, the file is too big
     if len(data) > MAX_UPLOAD_BYTES:  # the extra byte arrived, so there's more than 1 MB
         logging.warning("IMPORT REJECTED, over 1 MB : %r", filename)
         raise HTTPException(status_code=413, detail="The file is larger than 1 MB")
@@ -283,7 +283,7 @@ def euros_to_cents(text: str) -> int | None:  # "64.35" -> 6435, or None if it i
 
 
 PREVIEW_ROWS = 10  # how many valid rows the preview sends back
-MAX_ERRORS = 100  # error limit from spec 5.1
+MAX_ERRORS = 100  # most row errors sent back in one reply
 FORMULA_STARTS = ("=", "+", "-", "@")  # a spreadsheet runs a cell starting with one of these as a formula
 COLUMN_FOR_FIELD = {"amount_cents": "amount", "category_id": "category"}  # schema field name -> CSV column name
 

@@ -1,4 +1,4 @@
-name: Destroy app stack           # demo step 8: stop the stack
+name: Destroy app stack           # delete the AWS server and everything made with it
 
 on:
   workflow_dispatch:

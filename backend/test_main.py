@@ -586,7 +586,7 @@ def test_import_is_all_or_nothing(monkeypatch):
 # ---------- Budget alerts (Observer pattern) ----------
 
 def eating_out_with_budget():
-    # The spec's example (flow 4.5): Eating out has a 150.00 budget for November and 128.60 already spent
+    # Eating out has a 150.00 budget for November and 128.60 already spent
     category_id = create_test_category("Eating out").json()["id"]
     create_test_budget(category_id, month="2026-11", limit_cents=15000)
     create_test_transaction(category_id, date="2026-11-10", amount_cents=12860)

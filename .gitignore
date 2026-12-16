@@ -16,5 +16,5 @@ dist/
 *.tfstate
 *.tfstate.*
 
-# Course materials (lecturer slides, CA brief): private, never on GitHub
+# Course files: kept on the laptop only
 course-materials/

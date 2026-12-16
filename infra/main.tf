@@ -64,8 +64,8 @@ resource "aws_instance" "server" {
 
   vpc_security_group_ids = [aws_security_group.server_sg.id]
 
-  # Inject startup script (W12).
-  # templatefile() fills in ${app_port}; the slides' file() would leave it empty and uvicorn would not start.
+  # The startup script that installs and starts the app when the server boots.
+  # templatefile() fills in ${app_port} before the script is sent to the server.
   user_data = templatefile("${path.module}/user_data.tpl", { app_port = 80 })
 
   # user_data only runs on first boot, so rebuild the VM whenever the script changes

@@ -25,7 +25,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt   # run: = type this command in the runner's terminal
 
-      - name: Lint with flake8             # the lecturer's commands from the W13 slide
+      - name: Lint with flake8             # first stop on syntax errors, then report style and complexity
         run: |
           flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
           flake8 . --count --max-complexity=10 --statistics

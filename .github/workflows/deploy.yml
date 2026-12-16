@@ -1,4 +1,4 @@
-name: App deployment              # demo step 3: launch the stack
+name: App deployment              # build the AWS server and start the app on it
 
 on:
   workflow_dispatch:              # runs only when you press "Run workflow" on GitHub
@@ -12,12 +12,12 @@ permissions:
 
 jobs:
   tests:
-    uses: ./.github/workflows/ci.yml    # demo step 4 "testing": run the CI workflow first
+    uses: ./.github/workflows/ci.yml    # run the CI workflow first: no deploy if a test fails
 
   deploy:
     needs: tests                        # deploy ONLY if the tests passed
     runs-on: ubuntu-latest
-    env:                                # the Learner Lab keys, from GitHub Secrets (never shown)
+    env:                                # the AWS keys, from GitHub Secrets (never shown)
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}

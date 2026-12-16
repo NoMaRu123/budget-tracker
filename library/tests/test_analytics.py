@@ -61,7 +61,7 @@ def test_budget_status_boundaries(spent, status):
 
 
 def test_budget_status_over_budget_example():
-    # the spec's Eating out example: 171.40 spent of 150.00
+    # Eating out: 171.40 spent of a 150.00 budget
     assert budget_status(15000, 17140) == {
         "limit_cents": 15000, "spent_cents": 17140, "left_cents": -2140, "percent_used": 114, "status": "over",
     }
