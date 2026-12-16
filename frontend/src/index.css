@@ -14,3 +14,8 @@ body {
 .progress {
   height: 1.15rem;
 }
+
+/* The thin bars in "Spending by category": no label inside, so they can be slim */
+.progress.progress-thin {
+  height: 0.4rem;
+}

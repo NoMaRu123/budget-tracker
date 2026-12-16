@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api } from '../api.js'
 
 // Add, rename and delete categories (Groceries, Rent, ...)
-export default function CategoriesPage({ categories, reloadCategories, setError }) {
+export default function CategoriesPage({ categories, reloadCategories, setError, showToast }) {
   const [name, setName] = useState('')           // what's in the name box
   const [editingId, setEditingId] = useState(null) // null = adding, a number = renaming that category
 
@@ -12,8 +12,10 @@ export default function CategoriesPage({ categories, reloadCategories, setError 
     try {
       if (editingId === null) {
         await api('/categories/', { method: 'POST', body: { name } })
+        showToast('Category added')
       } else {
         await api(`/categories/${editingId}`, { method: 'PUT', body: { name } })
+        showToast('Category renamed')
       }
       cancel()                                     // empty the form
       await reloadCategories()                     // every page shares this list, so reload it
@@ -26,6 +28,7 @@ export default function CategoriesPage({ categories, reloadCategories, setError 
     setError('')
     try {
       await api(`/categories/${category.id}`, { method: 'DELETE' })
+      showToast('Category deleted')
       if (category.id === editingId) cancel()
       await reloadCategories()
     } catch (err) {

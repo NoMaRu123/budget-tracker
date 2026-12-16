@@ -1,7 +1,8 @@
-// A progress bar: how much of a budget is spent. Green under 80%, amber from 80%, red when over.
-export default function BudgetBar({ spent, limit }) {
-  const percent = Math.round((spent / limit) * 100)
-  const colour = percent > 100 ? 'bg-danger' : percent >= 80 ? 'bg-warning' : 'bg-success'
+// The server decides the colour: status is 'ok', 'warning' (80% or more) or 'over' (above 100%)
+const COLOURS = { ok: 'text-bg-success', warning: 'text-bg-warning', over: 'text-bg-danger' } // text-bg-* keeps the label readable
+
+// A progress bar: how much of a budget is spent, using percent_used and status from GET /budgets/status
+export default function BudgetBar({ percent, status }) {
   const width = Math.min(percent, 100) // the bar stops at full, the label still says e.g. 130%
 
   return (
@@ -13,7 +14,7 @@ export default function BudgetBar({ spent, limit }) {
       aria-valuemin="0"
       aria-valuemax="100"
     >
-      <div className={`progress-bar ${colour}`} style={{ width: `${width}%` }}>
+      <div className={`progress-bar ${COLOURS[status]}`} style={{ width: `${width}%` }}>
         {percent}%
       </div>
     </div>

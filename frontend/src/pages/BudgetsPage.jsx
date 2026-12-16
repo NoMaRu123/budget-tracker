@@ -2,19 +2,29 @@ import { useState } from 'react'
 import { api } from '../api.js'
 import MonthPicker from '../components/MonthPicker.jsx'
 import BudgetBar from '../components/BudgetBar.jsx'
-import { useMonthData } from '../useMonthData.js'
-import { summarise } from '../summary.js'
+import LeftOrOver from '../components/LeftOrOver.jsx'
+import { useApiData } from '../useApiData.js'
 import { formatCents, eurosToCents, centsToEuros } from '../money.js'
 import { monthName } from '../dates.js'
 
+// Used until a budget's status arrives (e.g. for a split second after adding one). No left_cents: the limit is used.
+const NOTHING_SPENT = { spent_cents: 0, percent_used: 0, status: 'ok' }
+
 // Set a monthly spending limit per category, and see how much of it is used
-export default function BudgetsPage({ month, setMonth, categories, setError, goTo }) {
-  const { transactions, budgets, reload } = useMonthData(month, setError)
-  const { spent } = summarise(transactions)
+export default function BudgetsPage({ month, setMonth, categories, setError, goTo, showToast }) {
+  const [budgets, reloadBudgets] = useApiData(`/budgets/?month=${month}`, [], setError)         // ids, for Edit and Delete
+  const [statuses, reloadStatuses] = useApiData(`/budgets/status?month=${month}`, [], setError) // spent, left, %, status
   const [categoryId, setCategoryId] = useState('')
   const [limit, setLimit] = useState('')             // typed euros, e.g. "300"
   const [editingId, setEditingId] = useState(null)
   const names = Object.fromEntries(categories.map((c) => [c.id, c.name]))
+  // One budget per category per month, so the category id links a budget to its status: { 3: {spent_cents: ...}, ... }
+  const statusFor = Object.fromEntries(statuses.map((s) => [s.category_id, s]))
+
+  function reload() {                              // a save changes both lists, so load both again
+    reloadBudgets()
+    reloadStatuses()
+  }
 
   async function save(event) {
     event.preventDefault()
@@ -23,11 +33,13 @@ export default function BudgetsPage({ month, setMonth, categories, setError, goT
     try {
       if (editingId === null) {
         await api('/budgets/', { method: 'POST', body })
+        showToast('Budget added')
       } else {
         await api(`/budgets/${editingId}`, { method: 'PUT', body })
+        showToast('Budget saved')
       }
       cancel()
-      await reload()
+      reload()
     } catch (err) {
       setError(err.message)                        // e.g. "A budget for this category and month already exists"
     }
@@ -37,8 +49,9 @@ export default function BudgetsPage({ month, setMonth, categories, setError, goT
     setError('')
     try {
       await api(`/budgets/${id}`, { method: 'DELETE' })
+      showToast('Budget deleted')
       if (id === editingId) cancel()
-      await reload()
+      reload()
     } catch (err) {
       setError(err.message)
     }
@@ -107,20 +120,21 @@ export default function BudgetsPage({ month, setMonth, categories, setError, goT
           ) : (
             <ul className="list-group list-group-flush">
               {budgets.map((b) => {
-                const used = spent[b.category_id] ?? 0
+                const s = statusFor[b.category_id] ?? NOTHING_SPENT   // the server's numbers for this budget
                 return (
                   <li key={b.id} className={`list-group-item ${b.id === editingId ? 'list-group-item-primary' : ''}`}>
                     <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                       <span>
                         <span className="fw-semibold">{names[b.category_id]}</span>
-                        <span className="money text-body-secondary ms-2">{formatCents(used)} of {formatCents(b.limit_cents)}</span>
+                        <span className="money text-body-secondary ms-2">{formatCents(s.spent_cents)} of {formatCents(b.limit_cents)}</span>
+                        <span className="money"><LeftOrOver cents={s.left_cents ?? b.limit_cents} /></span>
                       </span>
                       <span className="d-flex gap-2">
                         <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => startEdit(b)}>Edit</button>
                         <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => remove(b.id)}>Delete</button>
                       </span>
                     </div>
-                    <BudgetBar spent={used} limit={b.limit_cents} />
+                    <BudgetBar percent={s.percent_used} status={s.status} />
                   </li>
                 )
               })}

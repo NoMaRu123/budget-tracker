@@ -8,7 +8,7 @@ import { today } from '../dates.js'
 const emptyForm = () => ({ date: today(), description: '', amount: '', type: 'expense', category_id: '' })
 
 // Add, edit, delete and filter transactions
-export default function TransactionsPage({ month, setMonth, categories, setError, goTo }) {
+export default function TransactionsPage({ month, setMonth, categories, setError, goTo, showToast }) {
   const [transactions, setTransactions] = useState([])
   const [categoryFilter, setCategoryFilter] = useState('')  // '' = all categories
   const [form, setForm] = useState(emptyForm)
@@ -46,10 +46,19 @@ export default function TransactionsPage({ month, setMonth, categories, setError
       category_id: Number(form.category_id),
     }
     try {
+      let reply                                             // the saved transaction, plus "alerts" from the server
       if (editingId === null) {
-        await api('/transactions/', { method: 'POST', body })
+        reply = await api('/transactions/', { method: 'POST', body })
+        showToast('Transaction added')
       } else {
-        await api(`/transactions/${editingId}`, { method: 'PUT', body })
+        reply = await api(`/transactions/${editingId}`, { method: 'PUT', body })
+        showToast('Transaction saved')
+      }
+      for (const alert of reply.alerts ?? []) {             // the server's budget checker found a budget that is now over
+        showToast(`${alert.category} is now ${formatCents(alert.over_by_cents)} over budget`, 'danger', {
+          label: 'View budgets',
+          onClick: () => goTo('budgets'),
+        })
       }
       cancel()
       await load()
@@ -62,6 +71,7 @@ export default function TransactionsPage({ month, setMonth, categories, setError
     setError('')
     try {
       await api(`/transactions/${id}`, { method: 'DELETE' })
+      showToast('Transaction deleted')
       if (id === editingId) cancel()
       await load()
     } catch (err) {
